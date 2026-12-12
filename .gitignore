@@ -6,3 +6,5 @@ coverage/
 .env
 public/
 .vercel
+
+dist-rendering/
