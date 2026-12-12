@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import axios from 'axios'
-import getURLFromFile from '../util/getURLFromFile'
+import PropTypes from 'prop-types';
+import uploadCustomImage from './uploadCustomImage';
+import getURLFromFile from '../util/getURLFromFile';
 import ImageAdjustmentModal from '../ImageAdjustmentModal/ImageAdjustmentModal';
 
 const ImageUploadButton = ({ onChange }) => {
@@ -21,15 +22,15 @@ const ImageUploadButton = ({ onChange }) => {
         type="file"
         accept=".png,.jpg,.jpeg"
         onChange={async (event) => {
-          const file = event.target.files[0]
+          const file = event.target.files[0];
           if (!file) {
-            event.target.value = null;
-            return
+            fileInputRef.current.value = null;
+            return;
           }
 
-          const newImage = await getURLFromFile(file)
-          setImageToCrop(newImage)
-          fileInputRef.current.value = null
+          const newImage = await getURLFromFile(file);
+          setImageToCrop(newImage);
+          fileInputRef.current.value = null;
         }}
       />
       <ImageAdjustmentModal
@@ -37,17 +38,7 @@ const ImageUploadButton = ({ onChange }) => {
         open={Boolean(imageToCrop)}
         onClose={() => setImageToCrop(null)}
         onChange={async (adjustedImage) => {
-          const response = await axios.get('https://chatwoot-bot.vercel.app/api/get-presigned-url');
-          const { uploadURL } = response.data;
-          adjustedImage.name = 'image.png'
-          await axios.put(uploadURL, adjustedImage, {
-            headers: {
-              'Content-Type': 'image/png',
-              'x-amz-acl': 'public-read',
-            },
-          });
-          const imageURL = uploadURL.replace(/\?.*/g, '')
-
+          const imageURL = await uploadCustomImage(adjustedImage);
           onChange(imageURL);
         }}
       />
@@ -55,6 +46,6 @@ const ImageUploadButton = ({ onChange }) => {
   );
 };
 
-ImageUploadButton.propTypes = {};
+ImageUploadButton.propTypes = { onChange: PropTypes.func.isRequired };
 
 export default ImageUploadButton;
