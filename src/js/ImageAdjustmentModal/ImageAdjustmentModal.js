@@ -1,4 +1,5 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import {
   Box,
   Button,
@@ -36,6 +37,8 @@ const CropDialog = ({
   const [zoom, setZoom] = React.useState(0.25);
   const [rotation, setRotation] = React.useState(0);
   const [loading, setLoading] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => { setFailed(false); }, [image]);
   const [cropSize, setCropSize] = React.useState({ width: 0, height: 0 });
 
   return (
@@ -46,6 +49,11 @@ const CropDialog = ({
       title={<span style={{ color: '#ffd54e' }}>Position Image</span>}
       actions={(
         <>
+          {failed && (
+            <Typography role="alert" color="error">
+              We couldn’t upload your image. Please try again.
+            </Typography>
+          )}
           <Button
             color="primary"
             variant="text"
@@ -57,19 +65,24 @@ const CropDialog = ({
             color="primary"
             variant="outlined"
             startIcon={<CropIcon />}
-            style={{
-              pointerEvents: loading ? 'none' : 'initial',
-            }}
+            disabled={loading}
             onClick={async () => {
               setLoading(true);
-              const croppedImages = await getCroppedImages(image, cropArea, rotation);
-              const resizedImages = await getResizedImages(
-                croppedImages,
-                { maxWidth: IMAGE_SIZE.width, maxHeight: IMAGE_SIZE.height, backgroundColor: 'rgba(0, 0, 0, 0)' },
-              );
-              await onChange(resizedImages);
-              onClose();
-              setLoading(false);
+              setFailed(false);
+              try {
+                const croppedImage = await getCroppedImages(image, cropArea, rotation);
+                const resizedImage = await getResizedImages(croppedImage, {
+                  maxWidth: IMAGE_SIZE.width,
+                  maxHeight: IMAGE_SIZE.height,
+                  backgroundColor: 'rgba(0, 0, 0, 0)',
+                });
+                await onChange(resizedImage);
+                onClose();
+              } catch {
+                setFailed(true);
+              } finally {
+                setLoading(false);
+              }
             }}
           >
             {
@@ -229,6 +242,13 @@ const CropDialog = ({
       </Box>
     </Dialog>
   );
+};
+
+CropDialog.propTypes = {
+  image: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
+  open: PropTypes.bool.isRequired,
 };
 
 export default CropDialog;

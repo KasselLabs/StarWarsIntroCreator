@@ -13,6 +13,7 @@ import './extras/googleanalytics';
 // import './extras/tawkToChat';
 
 import startApplication from './App';
+import errorReport from './api/errorReport';
 
 swal.setDefaults({
   customClass: 'starwars-sweetalert',
@@ -71,18 +72,8 @@ const saveUTMParams = () => {
       /^chrome:\/\//i,
       /googletagmanager.com/i,
     ],
-    shouldSendCallback: (data) => {
-      // if ('https://connect.facebook.net/en_US/sdk.js' === data.culprit) {
-      //   return false;
-      // }
-      Sentry.addBreadcrumb({
-        message: 'Sentry shouldSendCallback error data',
-        category: 'info',
-        data,
-      });
-      return true;
-    },
-    release: '0e4fdef81448dcfa0e16ecc4433ff3997aa53572',
+    sendDefaultPii: false,
+    beforeSend: errorReport,
   });
 
   startApplication();

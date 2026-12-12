@@ -4,7 +4,8 @@ const Dotenv = require('dotenv-webpack');
 
 module.exports = {
   devServer: {
-    contentBase: path.join(__dirname, 'dist'),
+    static: { directory: path.join(__dirname, 'dist') },
+    host: '127.0.0.1',
     port: 8080,
   },
   entry: { index: path.resolve(__dirname, 'src', 'renderer', 'rendererPage.js') },
