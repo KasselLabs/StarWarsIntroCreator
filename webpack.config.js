@@ -6,7 +6,8 @@ const Dotenv = require('dotenv-webpack');
 module.exports = {
   devServer: {
     host: '0.0.0.0',
-    contentBase: path.join(__dirname, 'dist'),
+    static: { directory: path.join(__dirname, 'dist') },
+    host: '127.0.0.1',
     port: 8080,
   },
   entry: { index: path.resolve(__dirname, 'src', 'js', 'index.js') },
@@ -37,7 +38,7 @@ module.exports = {
   },
   output: {
     path: path.resolve(__dirname, 'dist'),
-    filename: '[hash].js',
+    filename: '[fullhash].js',
   },
   plugins: [
     new Dotenv({

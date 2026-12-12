@@ -4,15 +4,19 @@ import * as Sentry from '@sentry/browser';
 import ViewController from '../js/ViewController';
 import { loadOpening } from '../js/api/actions';
 import AudioController from '../js/AudioController';
+import errorReport from '../js/api/errorReport';
 
 const { audio } = AudioController;
 AudioController.audio = null;
 
-Sentry.config({
+Sentry.init({
   dsn: 'https://22f6d6b2f526429bae4941c3595bc7fb@o152641.ingest.sentry.io/1204808',
-  ignoreErrors: [],
-  ignoreUrls: [],
-  release: '0e4fdef81448dcfa0e16ecc4433ff3997aa53572-render',
+  enabled: process.env.NODE_ENV === 'production',
+  beforeSend: errorReport,
+  sendDefaultPii: false,
+  maxBreadcrumbs: 0,
+  autoSessionTracking: false,
+  sendClientReports: false,
 });
 
 const setCSSVariable = (variableName, value) => {
