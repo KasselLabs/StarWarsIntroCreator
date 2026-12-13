@@ -1,0 +1,4 @@
+{
+  "buildCommand": "npm run test:coverage -- --runInBand && npm run build && test -s dist/index.html && test -s dist/renderer.html && test -s dist/index.js",
+  "outputDirectory": "dist"
+}

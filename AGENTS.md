@@ -20,3 +20,18 @@ jsdom, and npm's committed lockfile. Retain the scoped overrides for the build
 tools until their dependencies include patched versions of glob, minimatch,
 rimraf and css-what. Run the coverage suite, both production builds, and the
 local development servers after changing the overrides.
+
+## Checkout messages
+
+Send price and opening updates only to the configured payment origin. Check
+both the origin and the current checkout window before accepting a result.
+Keep the iframe ID stripeDonateIframe stable for the listener. Resend the
+latest opening code when the embedded checkout reloads. Use synthetic
+payment and upload data in tests.
+
+## Production branch checks
+
+Vercel runs Jest with coverage and both Webpack builds on every preview
+and production deployment. It checks the editor and renderer outputs before
+publishing only `dist/`. Keep these checks in `vercel.json` when changing
+the build. The legacy Travis configuration is no longer a merge requirement.
