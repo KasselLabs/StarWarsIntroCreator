@@ -5,6 +5,7 @@ import PropTypes from 'prop-types';
 import { Box, CircularProgress } from '@material-ui/core';
 import { useElementSize } from 'usehooks-ts';
 import { trackAddToCart } from '../api/tracking';
+import { sendCheckoutUpdate } from './checkoutWindow';
 import { paymentPageUrl } from '../config';
 import Loader from './Loader';
 import VideoOptions from './newFlow/VideoOptions';
@@ -12,6 +13,7 @@ import ImageUploadButton from './ImageUploadButton';
 
 const PaymentModule = ({ openingKey }) => {
   const iframeRef = useRef(null);
+  const previewRef = useRef(null);
   const [isCustomImage, setIsCustomImage] = useState(false);
   const [utmParamsString, setUtmParamsString] = useState('');
   const [isLoadingCustomImagePreview, setIsLoadingCustomImagePreview] = useState(true);
@@ -24,22 +26,21 @@ const PaymentModule = ({ openingKey }) => {
   const [customImage, setCustomImage] = useState('https://kassellabs.us-east-1.linodeobjects.com/static-assets/star-wars/DeathStar-Background.png');
 
   const updatePaymentAmount = useCallback((amount) => {
-    iframeRef.current.contentWindow.postMessage({ action: 'setAmount', payload: amount }, '*');
+    sendCheckoutUpdate(iframeRef.current, 'setAmount', amount);
 
     trackAddToCart(amount);
 
     setIsCustomImage(amount >= 40);
-  }, [iframeRef.current]);
+  }, []);
 
-  useEffect(() => {
-    if (!customImage || !isCustomImage) {
-      iframeRef.current.contentWindow.postMessage({ action: 'setCode', payload: openingKey }, '*');
-      return;
-    }
-
-    const code = JSON.stringify({ code: openingKey, image: customImage });
-    iframeRef.current.contentWindow.postMessage({ action: 'setCode', payload: code }, '*');
+  const postCode = useCallback(() => {
+    const code = customImage && isCustomImage
+      ? JSON.stringify({ code: openingKey, image: customImage })
+      : openingKey;
+    sendCheckoutUpdate(iframeRef.current, 'setCode', code);
   }, [openingKey, customImage, isCustomImage]);
+
+  useEffect(postCode, [postCode]);
 
   useEffect(() => {
     if (!isCustomImage) {
@@ -47,6 +48,9 @@ const PaymentModule = ({ openingKey }) => {
     }
 
     const onMessage = (event) => {
+      const preview = previewRef.current;
+      if (!preview || event.source !== preview.contentWindow) return;
+      if (event.origin !== new URL(preview.src).origin) return;
       const isAnimationType = event.data?.type === 'animation';
       const isFinishedAction = event.data?.action === 'finished';
 
@@ -105,6 +109,7 @@ const PaymentModule = ({ openingKey }) => {
               ref={imagePreviewRef}
             >
               <iframe
+                ref={previewRef}
                 style={{
                   width: '1920px',
                   height: '1080px',
@@ -144,6 +149,7 @@ const PaymentModule = ({ openingKey }) => {
         </div>
         <iframe
           ref={iframeRef}
+          onLoad={postCode}
           className="stripe"
           id="stripeDonateIframe"
           title="Stripe Payment Form"

@@ -1,3 +1,4 @@
+import { checkoutOrigin } from './checkoutWindow';
 import { trackPurchase } from '../api/tracking';
 
 const callbacks = {
@@ -5,21 +6,21 @@ const callbacks = {
 };
 
 const paymentEventsHandler = (event) => {
-  if (!event.origin.match(/https:\/\/payment\.kassellabs\.io$/)) return;
-  // if (!event.origin.match(/http:\/\/localhost:3000$/)) return;
+  const origin = checkoutOrigin();
+  if (!origin || event.origin !== origin) return;
+  const frame = document.getElementById('stripeDonateIframe');
+  if (!(frame instanceof HTMLIFrameElement) || !event.source) return;
+  if (event.source !== frame.contentWindow) return;
 
   const { data } = event;
-  if (data.type !== 'payment') {
-    return;
-  }
+  if (!data || data.type !== 'payment' || data.action !== 'success') return;
+  const { payload } = data;
+  if (!payload || typeof payload.email !== 'string') return;
+  if (!Number.isFinite(payload.finalAmount) || payload.finalAmount < 0) return;
+  if (typeof payload.currency !== 'string' || !/^[a-z]{3}$/i.test(payload.currency)) return;
 
-  if (data.action === 'success') {
-    if (callbacks.success) {
-      callbacks.success(data.payload);
-    }
-
-    trackPurchase(data.payload.finalAmount, data.payload.currency);
-  }
+  if (callbacks.success) callbacks.success(payload);
+  trackPurchase(payload.finalAmount, payload.currency);
 };
 
 export const registerPaymentEventsHandler = (paymentSuccessCallback) => {
@@ -28,5 +29,6 @@ export const registerPaymentEventsHandler = (paymentSuccessCallback) => {
 };
 
 export const unregisterPaymentEventsHandler = () => {
+  callbacks.success = null;
   window.removeEventListener('message', paymentEventsHandler);
 };
